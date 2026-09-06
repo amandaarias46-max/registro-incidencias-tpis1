@@ -1,5 +1,6 @@
 package com.example.registroincidencias
 
+import androidx.compose.ui.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,8 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,6 +44,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun RegistroIncidenciasApp() {
+
+    var titulo by remember { mutableStateOf("") }
+    var descripcion by remember { mutableStateOf("") }
+    var mensaje by remember { mutableStateOf("Aún no hay reporte creado") }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -44,34 +56,65 @@ fun RegistroIncidenciasApp() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
         Text(
-            text = "Registro de tareas",
+            text = "Registro de incidencia",
             style = MaterialTheme.typography.headlineMedium
         )
 
         Spacer(modifier = Modifier.height(12.dp))
+
         Text(
-            text = "Permite registrar y consultar las tareas realizadas."
+            text = "Ingresa los datos de la incidencia."
         )
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Tareas entregadas",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(text = "Hay una tarea registrada.")
-            }
-        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Button(onClick = {/*Se implementará en una unidad posterior*/ }) {
-            Text(text = "Mostrar\nPrototipo inicial-Unidad 1")
+        OutlinedTextField(
+            value = titulo,
+            onValueChange = { titulo = it },
+            label = { Text("Título") },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.Black,
+                unfocusedTextColor = Color.Black,
+                focusedLabelColor = Color(0xFF3F7BF7),
+                unfocusedLabelColor = Color.Gray,
+                cursorColor = Color(0xFF3F7BF7)
+            )
+        )
 
+        Spacer(modifier = Modifier.height(12.dp))
 
+        OutlinedTextField(
+            value = descripcion,
+            onValueChange = { descripcion = it },
+            label = { Text("Descripción") },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.Black,
+                unfocusedTextColor = Color.Black,
+                focusedLabelColor = Color(0xFF3F7BF7),
+                unfocusedLabelColor = Color.Gray,
+                cursorColor = Color(0xFF3F7BF7)
+            )
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = {
+                mensaje = "Reporte preparado: $titulo"
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Crear reporte")
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = mensaje,
+            style = MaterialTheme.typography.bodyLarge
+        )
     }
 }
 
