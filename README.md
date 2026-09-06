@@ -21,10 +21,29 @@ El proyecto busca proporcionar una base para que los usuarios puedan registrar i
 * Proyecto Android creado y configurado.
 * Interfaz inicial desarrollada utilizando Jetpack Compose.
 * Pantalla inicial del prototipo de RegistroIncidencias.
+* Título de la pantalla para el registro de incidencias.
+* Campo de entrada para capturar el título de la incidencia.
+* Campo de entrada para capturar una descripción breve de la incidencia.
+* Implementación de estado básico mediante `remember` y `mutableStateOf`.
+* Botón **Crear reporte** para producir una retroalimentación visible.
+* La aplicación responde a la información ingresada por el usuario.
+* Aplicación ejecutándose correctamente en un emulador o dispositivo físico.
 * Proyecto versionado utilizando Git.
 * Repositorio remoto creado en GitHub.
-* Primer commit realizado.
+* Commits realizados para respaldar los avances del proyecto.
 * Proyecto sincronizado correctamente con GitHub mediante `git push`.
+
+### Avance de la Semana 6
+
+Durante esta semana se mejoró la pantalla inicial de **RegistroIncidencias** para que dejara de ser únicamente una interfaz estática y pudiera reaccionar a la entrada básica del usuario.
+
+Se agregaron dos campos de entrada para registrar el **título de la incidencia** y una **descripción breve**.
+
+Para almacenar temporalmente la información ingresada se implementó estado básico utilizando `remember` y `mutableStateOf`.
+
+También se implementó el botón **Crear reporte**, que genera una retroalimentación visible en pantalla utilizando el título ingresado por el usuario.
+
+La información ingresada todavía no se almacena en una base de datos, debido a que esta actividad se enfoca en la implementación de una interfaz con estado básico y una retroalimentación inicial.
 
 ### Pendiente de implementar
 
@@ -46,7 +65,11 @@ El proyecto busca proporcionar una base para que los usuarios puedan registrar i
 
 ## Control de versiones
 
-El proyecto utiliza Git para el control de versiones y GitHub como repositorio remoto. Esto permite mantener un historial de los cambios realizados y conservar una copia remota del proyecto.
+El proyecto utiliza **Git** para el control de versiones y **GitHub** como repositorio remoto.
+
+Esto permite mantener un historial de los cambios realizados y conservar una copia remota del proyecto.
+
+Durante la Semana 6 se realizaron commits para respaldar los avances de la implementación de la interfaz con estado y posteriormente se sincronizaron los cambios con el repositorio remoto mediante `git push`.
 
 ## Autor
 
