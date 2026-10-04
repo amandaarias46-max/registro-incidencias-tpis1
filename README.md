@@ -25,9 +25,14 @@ El proyecto busca proporcionar una base para que los usuarios puedan registrar i
 * Campo de entrada para capturar el título de la incidencia.
 * Campo de entrada para capturar una descripción breve de la incidencia.
 * Implementación de estado básico mediante `remember` y `mutableStateOf`.
+* Configuración de opciones de teclado mediante `KeyboardOptions`.
+* Uso de capitalización de oraciones y acción IME para facilitar la entrada de información.
+* Selección de prioridad de la incidencia mediante las opciones **Alta, Media y Baja**.
+* Interacción táctil mediante componentes clicables para seleccionar la prioridad.
+* Retroalimentación visible al seleccionar una prioridad.
 * Botón **Crear reporte** para producir una retroalimentación visible.
 * La aplicación responde a la información ingresada por el usuario.
-* Aplicación ejecutándose correctamente en un emulador o dispositivo físico.
+* Aplicación ejecutándose correctamente en un dispositivo físico.
 * Proyecto versionado utilizando Git.
 * Repositorio remoto creado en GitHub.
 * Commits realizados para respaldar los avances del proyecto.
@@ -45,14 +50,18 @@ También se implementó el botón **Crear reporte**, que genera una retroaliment
 
 La información ingresada todavía no se almacena en una base de datos, debido a que esta actividad se enfoca en la implementación de una interfaz con estado básico y una retroalimentación inicial.
 
-### Pendiente de implementar
+### Avance de la Semana 10
 
-* Registro completo de incidencias.
-* Validación de los datos ingresados.
-* Gestión y visualización de incidencias.
-* Eventos y ciclo de vida de la aplicación.
-* Persistencia de información.
-* Mejoras de interfaz y experiencia de usuario.
+Durante esta semana se mejoró la aplicación **RegistroIncidencias** incorporando características relacionadas con el teclado y la interacción mediante pantalla táctil.
+
+En el campo de entrada del título se configuraron opciones de teclado utilizando `KeyboardOptions`, estableciendo una configuración adecuada para la escritura de texto y una acción IME coherente con el flujo de la pantalla.
+
+También se incorporó una selección de prioridad para las incidencias mediante las opciones **Alta, Media y Baja**. Estas opciones permiten al usuario interactuar mediante toque y seleccionar la prioridad correspondiente.
+
+La selección de prioridad modifica el estado de la aplicación y genera una **retroalimentación visible**, permitiendo comprobar qué opción fue seleccionada.
+
+Finalmente, se realizaron pruebas de la aplicación en un **dispositivo físico**, verificando el funcionamiento de la entrada de texto, la interacción táctil, el cambio de prioridad y la generación del reporte.
+
 
 ## Cómo abrir el proyecto
 
@@ -71,10 +80,10 @@ Esto permite mantener un historial de los cambios realizados y conservar una cop
 
 Durante la Semana 6 se realizaron commits para respaldar los avances de la implementación de la interfaz con estado y posteriormente se sincronizaron los cambios con el repositorio remoto mediante `git push`.
 
+Durante la Semana 10 se realizaron nuevos cambios relacionados con la configuración del teclado y la incorporación de interacción táctil para la selección de prioridad, los cuales serán respaldados mediante un commit correspondiente a esta semana.
+
 ## Autor
 
 **Amanda Daniela Arias Reyes**
 
 Proyecto académico — UTEC
-
-
