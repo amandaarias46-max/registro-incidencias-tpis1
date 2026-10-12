@@ -33,11 +33,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import java.util.Locale
 import com.example.registroincidencias.ui.theme.RegistroIncidenciasTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContent {
             RegistroIncidenciasTheme {
                 RegistroIncidenciasApp()
@@ -52,13 +64,97 @@ fun RegistroIncidenciasApp() {
     var titulo by remember { mutableStateOf("") }
     var descripcion by remember { mutableStateOf("") }
     var prioridad by remember { mutableStateOf("") }
-    var mensaje by remember { mutableStateOf("Aún no hay reporte creado") }
+    var mensaje by remember {
+        mutableStateOf("Aún no hay reporte creado")
+    }
+
+    val context = LocalContext.current
+
+    val sensorManager = remember {
+        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    }
+
+    val accelerometer = remember {
+        sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    }
+
+    var valorX by remember { mutableStateOf(0f) }
+    var valorY by remember { mutableStateOf(0f) }
+    var valorZ by remember { mutableStateOf(0f) }
+
+    var estadoSensor by remember {
+        mutableStateOf("Comprobando sensor...")
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(accelerometer, lifecycleOwner) {
+
+        if (accelerometer == null) {
+            estadoSensor = "Acelerómetro no disponible"
+
+            onDispose { }
+        } else {
+
+            val listener = object : SensorEventListener {
+
+                override fun onSensorChanged(event: SensorEvent) {
+                    valorX = event.values[0]
+                    valorY = event.values[1]
+                    valorZ = event.values[2]
+                    estadoSensor = "Acelerómetro funcionando"
+                }
+
+                override fun onAccuracyChanged(
+                    sensor: Sensor?,
+                    accuracy: Int
+                ) {
+                    // No se requiere ninguna acción.
+                }
+            }
+
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> {
+                        sensorManager.registerListener(
+                            listener,
+                            accelerometer,
+                            SensorManager.SENSOR_DELAY_NORMAL
+                        )
+                    }
+
+                    Lifecycle.Event.ON_PAUSE -> {
+                        sensorManager.unregisterListener(listener)
+                    }
+
+                    else -> Unit
+                }
+            }
+
+            lifecycleOwner.lifecycle.addObserver(observer)
+
+            if (lifecycleOwner.lifecycle.currentState
+                    .isAtLeast(Lifecycle.State.RESUMED)
+            ) {
+                sensorManager.registerListener(
+                    listener,
+                    accelerometer,
+                    SensorManager.SENSOR_DELAY_NORMAL
+                )
+            }
+
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                sensorManager.unregisterListener(listener)
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
@@ -69,9 +165,7 @@ fun RegistroIncidenciasApp() {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Text(
-            text = "Ingresa los datos de la incidencia."
-        )
+        Text(text = "Ingresa los datos de la incidencia.")
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -89,7 +183,8 @@ fun RegistroIncidenciasApp() {
                 focusedLabelColor = Color(0xFF3F7BF7),
                 unfocusedLabelColor = Color.Gray,
                 cursorColor = Color(0xFF3F7BF7)
-            )
+            ),
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -108,7 +203,8 @@ fun RegistroIncidenciasApp() {
                 focusedLabelColor = Color(0xFF3F7BF7),
                 unfocusedLabelColor = Color.Gray,
                 cursorColor = Color(0xFF3F7BF7)
-            )
+            ),
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -181,7 +277,15 @@ fun RegistroIncidenciasApp() {
 
         Button(
             onClick = {
-                mensaje = "Reporte preparado: $titulo"
+                mensaje = if (
+                    titulo.isBlank() || descripcion.isBlank()
+                ) {
+                    "Ingresa el título y la descripción"
+                } else if (prioridad.isBlank()) {
+                    "Selecciona una prioridad"
+                } else {
+                    "Reporte preparado: $titulo"
+                }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -194,6 +298,43 @@ fun RegistroIncidenciasApp() {
             text = mensaje,
             style = MaterialTheme.typography.bodyLarge
         )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Text(
+                    text = "Sensor de movimiento",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(text = estadoSensor)
+
+                Text(
+                    text = "Eje X: ${
+                        String.format(Locale.US, "%.2f", valorX)
+                    }"
+                )
+
+                Text(
+                    text = "Eje Y: ${
+                        String.format(Locale.US, "%.2f", valorY)
+                    }"
+                )
+
+                Text(
+                    text = "Eje Z: ${
+                        String.format(Locale.US, "%.2f", valorZ)
+                    }"
+                )
+            }
+        }
     }
 }
 
