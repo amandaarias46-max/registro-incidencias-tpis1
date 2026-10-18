@@ -83,6 +83,28 @@ Finalmente, se comprobó que la aplicación compila correctamente y que la inter
 
 **Resultado:** la aplicación cuenta con una interfaz para registrar incidencias y una sección que permite visualizar los datos del acelerómetro. Esta funcionalidad constituye un avance del prototipo y no implica que los reportes se almacenen todavía en una base de datos.
 
+
+### Avance de la práctica integradora: tablero de diagnóstico del dispositivo
+
+En esta práctica se amplió el proyecto RegistroIncidencias para incorporar una sección denominada **Diagnóstico del dispositivo**, utilizando el acelerómetro de un teléfono Android.
+
+Se realizaron mejoras en la presentación de la información del sensor. Además de mostrar los valores correspondientes a los ejes X, Y y Z, la aplicación presenta el estado del acelerómetro y una interpretación aproximada del movimiento del dispositivo.
+
+Para comprobar la disponibilidad del sensor se utiliza `SensorManager` junto con `Sensor.TYPE_ACCELEROMETER`. Cuando el sensor está disponible, se registran sus eventos mediante `SensorEventListener` y se actualizan los valores en la interfaz utilizando los estados de Jetpack Compose.
+
+También se incorporó una interpretación basada en la magnitud de la aceleración, que permite mostrar mensajes como **“Movimiento detectado”** o **“Teléfono relativamente estable”**. Esta interpretación es orientativa, ya que el acelerómetro también registra el efecto de la gravedad.
+
+Se mejoró el control del ciclo de vida mediante `LifecycleEventObserver`, registrando el sensor cuando la actividad vuelve al estado activo y deteniendo la lectura cuando pasa a pausa. Asimismo, se libera el listener cuando deja de ser necesario.
+
+La interfaz incluye un mensaje informativo cuando el acelerómetro no está disponible o no es posible iniciar su lectura. De esta manera, se mejora la comunicación con el usuario y se contempla la disponibilidad del recurso del dispositivo.
+
+Se realizaron pruebas de ejecución en un dispositivo Android físico para comprobar la visualización de la sección de diagnóstico y observar los cambios en las lecturas al mover el teléfono.
+
+**Resultado:** el proyecto cuenta con una interfaz para registrar incidencias y una sección de diagnóstico que permite consultar las lecturas del acelerómetro y observar una interpretación aproximada del movimiento. Los reportes continúan siendo informativos y todavía no se almacenan en una base de datos.
+
+**Evidencias:** se preparó un documento con capturas de pantalla, explicación técnica, limitaciones y reflexión personal sobre los conocimientos relacionados con los sensores y el ciclo de vida de una actividad Android.
+
+
 ## Cómo abrir el proyecto
 
 1. Abrir Android Studio.
