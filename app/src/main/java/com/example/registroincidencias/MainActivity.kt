@@ -1,10 +1,14 @@
+
 package com.example.registroincidencias
 
-import androidx.compose.ui.graphics.Color
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +17,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -22,34 +29,28 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.foundation.text.KeyboardOptions
-import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import java.util.Locale
+import kotlin.math.sqrt
 import com.example.registroincidencias.ui.theme.RegistroIncidenciasTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
             RegistroIncidenciasTheme {
                 RegistroIncidenciasApp()
@@ -69,12 +70,13 @@ fun RegistroIncidenciasApp() {
     }
 
     val context = LocalContext.current
+    val activity = context as? ComponentActivity
 
-    val sensorManager = remember {
+    val sensorManager = remember(context) {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }
 
-    val accelerometer = remember {
+    val accelerometer = remember(sensorManager) {
         sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     }
 
@@ -83,18 +85,30 @@ fun RegistroIncidenciasApp() {
     var valorZ by remember { mutableStateOf(0f) }
 
     var estadoSensor by remember {
-        mutableStateOf("Comprobando sensor...")
+        mutableStateOf("Esperando lectura del sensor...")
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
+    var interpretacion by remember {
+        mutableStateOf("Esperando datos para interpretar el movimiento")
+    }
 
-    DisposableEffect(accelerometer, lifecycleOwner) {
+    DisposableEffect(accelerometer, activity) {
 
         if (accelerometer == null) {
             estadoSensor = "Acelerómetro no disponible"
+            interpretacion =
+                "Este dispositivo no cuenta con el sensor requerido."
+
+            onDispose { }
+        } else if (activity == null) {
+            estadoSensor = "Esperando un dispositivo compatible"
+            interpretacion =
+                "Ejecuta la aplicación en un dispositivo Android."
 
             onDispose { }
         } else {
+
+            var escuchando = false
 
             val listener = object : SensorEventListener {
 
@@ -102,7 +116,22 @@ fun RegistroIncidenciasApp() {
                     valorX = event.values[0]
                     valorY = event.values[1]
                     valorZ = event.values[2]
+
                     estadoSensor = "Acelerómetro funcionando"
+
+                    val magnitud = sqrt(
+                        valorX * valorX +
+                                valorY * valorY +
+                                valorZ * valorZ
+                    )
+
+                    interpretacion = if (
+                        kotlin.math.abs(magnitud - 9.81f) > 2.0f
+                    ) {
+                        "Movimiento detectado"
+                    } else {
+                        "Teléfono relativamente estable"
+                    }
                 }
 
                 override fun onAccuracyChanged(
@@ -113,39 +142,41 @@ fun RegistroIncidenciasApp() {
                 }
             }
 
+            fun iniciarSensor() {
+                if (!escuchando) {
+                    escuchando = sensorManager.registerListener(
+                        listener,
+                        accelerometer,
+                        SensorManager.SENSOR_DELAY_NORMAL
+                    )
+
+                    if (!escuchando) {
+                        estadoSensor =
+                            "No fue posible iniciar la lectura"
+                    }
+                }
+            }
+
+            fun detenerSensor() {
+                if (escuchando) {
+                    sensorManager.unregisterListener(listener)
+                    escuchando = false
+                }
+            }
+
             val observer = LifecycleEventObserver { _, event ->
                 when (event) {
-                    Lifecycle.Event.ON_RESUME -> {
-                        sensorManager.registerListener(
-                            listener,
-                            accelerometer,
-                            SensorManager.SENSOR_DELAY_NORMAL
-                        )
-                    }
-
-                    Lifecycle.Event.ON_PAUSE -> {
-                        sensorManager.unregisterListener(listener)
-                    }
-
+                    Lifecycle.Event.ON_RESUME -> iniciarSensor()
+                    Lifecycle.Event.ON_PAUSE -> detenerSensor()
                     else -> Unit
                 }
             }
 
-            lifecycleOwner.lifecycle.addObserver(observer)
-
-            if (lifecycleOwner.lifecycle.currentState
-                    .isAtLeast(Lifecycle.State.RESUMED)
-            ) {
-                sensorManager.registerListener(
-                    listener,
-                    accelerometer,
-                    SensorManager.SENSOR_DELAY_NORMAL
-                )
-            }
+            activity.lifecycle.addObserver(observer)
 
             onDispose {
-                lifecycleOwner.lifecycle.removeObserver(observer)
-                sensorManager.unregisterListener(listener)
+                activity.lifecycle.removeObserver(observer)
+                detenerSensor()
             }
         }
     }
@@ -153,6 +184,7 @@ fun RegistroIncidenciasApp() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -220,47 +252,20 @@ fun RegistroIncidenciasApp() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-
-            Row(
-                modifier = Modifier.selectable(
-                    selected = prioridad == "Alta",
-                    onClick = { prioridad = "Alta" }
-                ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(
-                    selected = prioridad == "Alta",
-                    onClick = { prioridad = "Alta" }
-                )
-                Text("Alta")
-            }
-
-            Row(
-                modifier = Modifier.selectable(
-                    selected = prioridad == "Media",
-                    onClick = { prioridad = "Media" }
-                ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(
-                    selected = prioridad == "Media",
-                    onClick = { prioridad = "Media" }
-                )
-                Text("Media")
-            }
-
-            Row(
-                modifier = Modifier.selectable(
-                    selected = prioridad == "Baja",
-                    onClick = { prioridad = "Baja" }
-                ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(
-                    selected = prioridad == "Baja",
-                    onClick = { prioridad = "Baja" }
-                )
-                Text("Baja")
+            listOf("Alta", "Media", "Baja").forEach { opcion ->
+                Row(
+                    modifier = Modifier.selectable(
+                        selected = prioridad == opcion,
+                        onClick = { prioridad = opcion }
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = prioridad == opcion,
+                        onClick = { prioridad = opcion }
+                    )
+                    Text(opcion)
+                }
             }
         }
 
@@ -299,7 +304,7 @@ fun RegistroIncidenciasApp() {
             style = MaterialTheme.typography.bodyLarge
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Card(
             modifier = Modifier.fillMaxWidth()
@@ -308,13 +313,38 @@ fun RegistroIncidenciasApp() {
                 modifier = Modifier.padding(16.dp)
             ) {
                 Text(
-                    text = "Sensor de movimiento",
-                    style = MaterialTheme.typography.titleMedium
+                    text = "Diagnóstico del dispositivo",
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Sensor utilizado: acelerómetro",
+                    style = MaterialTheme.typography.bodyMedium
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Text(text = estadoSensor)
+                Text(
+                    text = "Disponibilidad y estado: $estadoSensor"
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "Interpretación: $interpretacion",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Lecturas del sensor (m/s²)",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = "Eje X: ${
@@ -332,6 +362,13 @@ fun RegistroIncidenciasApp() {
                     text = "Eje Z: ${
                         String.format(Locale.US, "%.2f", valorZ)
                     }"
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "La interpretación se basa en la magnitud " +
+                            "de la aceleración, incluida la gravedad."
                 )
             }
         }
