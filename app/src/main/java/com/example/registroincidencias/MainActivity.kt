@@ -34,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,8 +81,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        Log.d(tag, "onStop")
         super.onStop()
+        Log.d(tag, "onStop")
     }
 
     override fun onDestroy() {
@@ -93,10 +94,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun RegistroIncidenciasApp() {
 
-    var titulo by remember { mutableStateOf("") }
-    var descripcion by remember { mutableStateOf("") }
-    var prioridad by remember { mutableStateOf("") }
-    var mensaje by remember {
+    // Estados del formulario conservados con rememberSaveable
+    var titulo by rememberSaveable { mutableStateOf("") }
+    var descripcion by rememberSaveable { mutableStateOf("") }
+    var prioridad by rememberSaveable { mutableStateOf("") }
+    var mensaje by rememberSaveable {
         mutableStateOf("Aún no hay reporte creado")
     }
 
@@ -413,3 +415,4 @@ fun RegistroIncidenciasPreview() {
         RegistroIncidenciasApp()
     }
 }
+
