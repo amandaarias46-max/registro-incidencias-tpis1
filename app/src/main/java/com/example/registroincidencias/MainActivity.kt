@@ -1,4 +1,5 @@
 
+
 package com.example.registroincidencias
 
 import android.content.Context
@@ -46,9 +47,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.registroincidencias.ui.theme.RegistroIncidenciasTheme
 import java.util.Locale
 import kotlin.math.sqrt
-import com.example.registroincidencias.ui.theme.RegistroIncidenciasTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -92,12 +94,19 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun RegistroIncidenciasApp() {
+fun RegistroIncidenciasApp(
+    vm: IncidenciaViewModel = viewModel()
+) {
 
-    // Estados del formulario conservados con rememberSaveable
-    var titulo by rememberSaveable { mutableStateOf("") }
-    var descripcion by rememberSaveable { mutableStateOf("") }
-    var prioridad by rememberSaveable { mutableStateOf("") }
+    // Estado administrado por ViewModel
+    val titulo = vm.titulo
+    val prioridad = vm.prioridad
+
+    // Estado local de la interfaz
+    var descripcion by rememberSaveable {
+        mutableStateOf("")
+    }
+
     var mensaje by rememberSaveable {
         mutableStateOf("Aún no hay reporte creado")
     }
@@ -105,6 +114,7 @@ fun RegistroIncidenciasApp() {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
 
+    // Configuración del acelerómetro
     val sensorManager = remember(context) {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }
@@ -128,17 +138,21 @@ fun RegistroIncidenciasApp() {
     DisposableEffect(accelerometer, activity) {
 
         if (accelerometer == null) {
+
             estadoSensor = "Acelerómetro no disponible"
             interpretacion =
                 "Este dispositivo no cuenta con el sensor requerido."
 
             onDispose { }
+
         } else if (activity == null) {
+
             estadoSensor = "Esperando un dispositivo compatible"
             interpretacion =
                 "Ejecuta la aplicación en un dispositivo Android."
 
             onDispose { }
+
         } else {
 
             var escuchando = false
@@ -146,6 +160,7 @@ fun RegistroIncidenciasApp() {
             val listener = object : SensorEventListener {
 
                 override fun onSensorChanged(event: SensorEvent) {
+
                     valorX = event.values[0]
                     valorY = event.values[1]
                     valorZ = event.values[2]
@@ -177,6 +192,7 @@ fun RegistroIncidenciasApp() {
 
             fun iniciarSensor() {
                 if (!escuchando) {
+
                     escuchando = sensorManager.registerListener(
                         listener,
                         accelerometer,
@@ -214,6 +230,7 @@ fun RegistroIncidenciasApp() {
         }
     }
 
+    // Interfaz principal
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -234,9 +251,10 @@ fun RegistroIncidenciasApp() {
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Título conectado al ViewModel
         OutlinedTextField(
             value = titulo,
-            onValueChange = { titulo = it },
+            onValueChange = { vm.actualizarTitulo(it) },
             label = { Text("Título") },
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
@@ -254,6 +272,7 @@ fun RegistroIncidenciasApp() {
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // Descripción conservada como estado local
         OutlinedTextField(
             value = descripcion,
             onValueChange = { descripcion = it },
@@ -281,22 +300,29 @@ fun RegistroIncidenciasApp() {
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        // Prioridad conectada al ViewModel
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             listOf("Alta", "Media", "Baja").forEach { opcion ->
+
                 Row(
                     modifier = Modifier.selectable(
                         selected = prioridad == opcion,
-                        onClick = { prioridad = opcion }
+                        onClick = {
+                            vm.actualizarPrioridad(opcion)
+                        }
                     ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
                         selected = prioridad == opcion,
-                        onClick = { prioridad = opcion }
+                        onClick = {
+                            vm.actualizarPrioridad(opcion)
+                        }
                     )
+
                     Text(opcion)
                 }
             }
@@ -304,15 +330,14 @@ fun RegistroIncidenciasApp() {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        if (prioridad.isNotEmpty()) {
-            Text(
-                text = "Prioridad seleccionada: $prioridad",
-                style = MaterialTheme.typography.bodyLarge
-            )
-        }
+        Text(
+            text = "Prioridad seleccionada: $prioridad",
+            style = MaterialTheme.typography.bodyLarge
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        // Botón para crear reporte
         Button(
             onClick = {
                 mensaje = if (
@@ -330,6 +355,20 @@ fun RegistroIncidenciasApp() {
             Text("Crear reporte")
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Botón para limpiar formulario
+        Button(
+            onClick = {
+                vm.limpiarFormulario()
+                descripcion = ""
+                mensaje = "Aún no hay reporte creado"
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Limpiar formulario")
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
@@ -339,12 +378,14 @@ fun RegistroIncidenciasApp() {
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Diagnóstico del dispositivo
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
+
                 Text(
                     text = "Diagnóstico del dispositivo",
                     style = MaterialTheme.typography.titleLarge
@@ -408,11 +449,13 @@ fun RegistroIncidenciasApp() {
     }
 }
 
+// Vista previa
 @Preview(showBackground = true)
 @Composable
 fun RegistroIncidenciasPreview() {
     RegistroIncidenciasTheme {
-        RegistroIncidenciasApp()
+        RegistroIncidenciasApp(
+            vm = IncidenciaViewModel()
+        )
     }
 }
-

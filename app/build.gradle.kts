@@ -1,4 +1,5 @@
 
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -51,6 +52,9 @@ dependencies {
 
     // Dependencia para LocalLifecycleOwner
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+
+    // Dependencia para ViewModel en Jetpack Compose
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
     testImplementation(libs.junit)
 }
