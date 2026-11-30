@@ -1,5 +1,4 @@
 
-
 package com.example.registroincidencias
 
 import android.content.Context
@@ -21,8 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +31,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,11 +43,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.room.Room
 import com.example.registroincidencias.ui.theme.RegistroIncidenciasTheme
 import java.util.Locale
 import kotlin.math.sqrt
@@ -56,13 +56,23 @@ class MainActivity : ComponentActivity() {
 
     private val tag = "TPIS1_LIFECYCLE"
 
+    // Una única instancia de la base de datos
+    private val database by lazy {
+        Room.databaseBuilder(
+            applicationContext,
+            AppDatabase::class.java,
+            "incidencias_db"
+        ).build()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         Log.d(tag, "onCreate")
 
         setContent {
             RegistroIncidenciasTheme {
-                RegistroIncidenciasApp()
+                RegistroIncidenciasApp(database)
             }
         }
     }
@@ -95,17 +105,27 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun RegistroIncidenciasApp(
-    vm: IncidenciaViewModel = viewModel()
+    database: AppDatabase
 ) {
 
-    // Estado administrado por ViewModel
+    // Conexión del ViewModel con Room
+    val factory = remember(database) {
+        IncidenciaViewModelFactory(
+            database.incidenciaDao()
+        )
+    }
+
+    val vm: IncidenciaViewModel = viewModel(
+        factory = factory
+    )
+
+    // Estados del ViewModel
     val titulo = vm.titulo
+    val descripcion = vm.descripcion
     val prioridad = vm.prioridad
 
-    // Estado local de la interfaz
-    var descripcion by rememberSaveable {
-        mutableStateOf("")
-    }
+    // Lista observable de incidencias guardadas
+    val incidencias by vm.incidencias.collectAsState()
 
     var mensaje by rememberSaveable {
         mutableStateOf("Aún no hay reporte creado")
@@ -116,11 +136,15 @@ fun RegistroIncidenciasApp(
 
     // Configuración del acelerómetro
     val sensorManager = remember(context) {
-        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        context.getSystemService(
+            Context.SENSOR_SERVICE
+        ) as SensorManager
     }
 
     val accelerometer = remember(sensorManager) {
-        sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        sensorManager.getDefaultSensor(
+            Sensor.TYPE_ACCELEROMETER
+        )
     }
 
     var valorX by remember { mutableStateOf(0f) }
@@ -132,9 +156,12 @@ fun RegistroIncidenciasApp(
     }
 
     var interpretacion by remember {
-        mutableStateOf("Esperando datos para interpretar el movimiento")
+        mutableStateOf(
+            "Esperando datos para interpretar el movimiento"
+        )
     }
 
+    // Control del ciclo de vida del acelerómetro
     DisposableEffect(accelerometer, activity) {
 
         if (accelerometer == null) {
@@ -251,10 +278,12 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Título conectado al ViewModel
+        // Campo de título
         OutlinedTextField(
             value = titulo,
-            onValueChange = { vm.actualizarTitulo(it) },
+            onValueChange = {
+                vm.actualizarTitulo(it)
+            },
             label = { Text("Título") },
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
@@ -272,10 +301,12 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Descripción conservada como estado local
+        // Campo de descripción
         OutlinedTextField(
             value = descripcion,
-            onValueChange = { descripcion = it },
+            onValueChange = {
+                vm.actualizarDescripcion(it)
+            },
             label = { Text("Descripción") },
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
@@ -300,11 +331,12 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Prioridad conectada al ViewModel
+        // Selección de prioridad
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
+
             listOf("Alta", "Media", "Baja").forEach { opcion ->
 
                 Row(
@@ -316,6 +348,7 @@ fun RegistroIncidenciasApp(
                     ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+
                     RadioButton(
                         selected = prioridad == opcion,
                         onClick = {
@@ -337,17 +370,18 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Botón para crear reporte
+        // Botón para guardar en Room
         Button(
             onClick = {
-                mensaje = if (
-                    titulo.isBlank() || descripcion.isBlank()
-                ) {
-                    "Ingresa el título y la descripción"
-                } else if (prioridad.isBlank()) {
-                    "Selecciona una prioridad"
+
+                if (titulo.isBlank() || descripcion.isBlank()) {
+
+                    mensaje = "Ingresa el título y la descripción"
+
                 } else {
-                    "Reporte preparado: $titulo"
+
+                    vm.guardarIncidencia()
+                    mensaje = "Incidencia guardada correctamente"
                 }
             },
             modifier = Modifier.fillMaxWidth()
@@ -361,8 +395,7 @@ fun RegistroIncidenciasApp(
         Button(
             onClick = {
                 vm.limpiarFormulario()
-                descripcion = ""
-                mensaje = "Aún no hay reporte creado"
+                mensaje = "Formulario limpio"
             },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -378,10 +411,65 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Lista de incidencias recuperadas desde Room
+        Text(
+            text = "Incidencias registradas",
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (incidencias.isEmpty()) {
+
+            Text(
+                text = "Todavía no hay incidencias guardadas.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+        } else {
+
+            incidencias.forEach { incidencia ->
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                ) {
+
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+
+                        Text(
+                            text = "Incidencia #${incidencia.id}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = "Título: ${incidencia.titulo}"
+                        )
+
+                        Text(
+                            text = "Descripción: ${incidencia.descripcion}"
+                        )
+
+                        Text(
+                            text = "Prioridad: ${incidencia.prioridad}"
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         // Diagnóstico del dispositivo
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
@@ -446,16 +534,5 @@ fun RegistroIncidenciasApp(
                 )
             }
         }
-    }
-}
-
-// Vista previa
-@Preview(showBackground = true)
-@Composable
-fun RegistroIncidenciasPreview() {
-    RegistroIncidenciasTheme {
-        RegistroIncidenciasApp(
-            vm = IncidenciaViewModel()
-        )
     }
 }
