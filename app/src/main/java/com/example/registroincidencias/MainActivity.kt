@@ -56,7 +56,6 @@ class MainActivity : ComponentActivity() {
 
     private val tag = "TPIS1_LIFECYCLE"
 
-    // Una única instancia de la base de datos
     private val database by lazy {
         Room.databaseBuilder(
             applicationContext,
@@ -104,11 +103,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun RegistroIncidenciasApp(
-    database: AppDatabase
-) {
+fun RegistroIncidenciasApp(database: AppDatabase) {
 
-    // Conexión del ViewModel con Room
     val factory = remember(database) {
         IncidenciaViewModelFactory(
             database.incidenciaDao()
@@ -119,12 +115,10 @@ fun RegistroIncidenciasApp(
         factory = factory
     )
 
-    // Estados del ViewModel
     val titulo = vm.titulo
     val descripcion = vm.descripcion
     val prioridad = vm.prioridad
 
-    // Lista observable de incidencias guardadas
     val incidencias by vm.incidencias.collectAsState()
 
     var mensaje by rememberSaveable {
@@ -134,7 +128,6 @@ fun RegistroIncidenciasApp(
     val context = LocalContext.current
     val activity = context as? ComponentActivity
 
-    // Configuración del acelerómetro
     val sensorManager = remember(context) {
         context.getSystemService(
             Context.SENSOR_SERVICE
@@ -161,7 +154,6 @@ fun RegistroIncidenciasApp(
         )
     }
 
-    // Control del ciclo de vida del acelerómetro
     DisposableEffect(accelerometer, activity) {
 
         if (accelerometer == null) {
@@ -257,7 +249,6 @@ fun RegistroIncidenciasApp(
         }
     }
 
-    // Interfaz principal
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -278,7 +269,6 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Campo de título
         OutlinedTextField(
             value = titulo,
             onValueChange = {
@@ -301,7 +291,6 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Campo de descripción
         OutlinedTextField(
             value = descripcion,
             onValueChange = {
@@ -331,7 +320,6 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Selección de prioridad
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -370,7 +358,6 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Botón para guardar en Room
         Button(
             onClick = {
 
@@ -391,7 +378,6 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Botón para limpiar formulario
         Button(
             onClick = {
                 vm.limpiarFormulario()
@@ -406,12 +392,16 @@ fun RegistroIncidenciasApp(
 
         Text(
             text = mensaje,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (mensaje.contains("Ingresa")) {
+                Color.Red
+            } else {
+                Color(0xFF2E7D32)
+            }
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Lista de incidencias recuperadas desde Room
         Text(
             text = "Incidencias registradas",
             style = MaterialTheme.typography.headlineSmall
@@ -465,7 +455,6 @@ fun RegistroIncidenciasApp(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Diagnóstico del dispositivo
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -536,3 +525,4 @@ fun RegistroIncidenciasApp(
         }
     }
 }
+
